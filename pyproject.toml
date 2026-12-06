@@ -1,0 +1,65 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "plugin-tool-system"
+version = "0.1.0"
+description = "A typed, extensible tool-calling agent with an inspectable execution trace."
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+license = "MIT"
+dependencies = [
+    "gradio>=6,<7",
+    "httpx>=0.28,<1",
+    "pydantic>=2.11,<3",
+    "pydantic-settings>=2.9,<3",
+    "typer>=0.16,<1",
+]
+
+[project.scripts]
+tool-agent = "plugin_tool_system.cli:app"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.15,<2",
+    "pre-commit>=4.2,<5",
+    "pytest>=8.3,<10",
+    "pytest-cov>=6,<8",
+    "pytest-socket>=0.7,<1",
+    "respx>=0.22,<1",
+    "ruff>=0.11,<1",
+]
+
+[tool.ruff]
+line-length = 180
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "T20"]
+
+[tool.ruff.lint.isort]
+length-sort = true
+length-sort-straight = true
+section-order = ["future", "standard-library", "third-party", "first-party", "local-folder"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "examples/word-count-plugin/src"]
+
+[[tool.mypy.overrides]]
+module = ["gradio.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --cov=plugin_tool_system --cov-branch --cov-report=term-missing --cov-report=xml --cov-fail-under=85 -m 'not slow' --disable-socket --allow-unix-socket"
+markers = ["slow: opt-in real model or public HTTP integration tests"]
+
+[tool.coverage.run]
+relative_files = true
+
+[tool.coverage.report]
+show_missing = true
+
