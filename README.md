@@ -166,7 +166,7 @@ The factory returns tools implementing `name`, `description`, `arguments_model` 
 | `ENABLE_PLUGINS` | `true` | Discover installed tool plugins |
 | `LOG_LEVEL` | `INFO` | JSON logging verbosity |
 
-`WEATHER_GEOCODING_URL`, `WEATHER_FORECAST_URL`, `CURRENCY_URL` and `WIKIPEDIA_URL` override the public-service endpoints. HTTP 429 and selected 5xx responses, plus connection failures, receive bounded exponential retries. Model retries may add billable requests.
+`WEATHER_GEOCODING_URL`, `WEATHER_FORECAST_URL`, `CURRENCY_URL` and `WIKIPEDIA_URL` override the public-service endpoints. HTTP 429 and selected 5xx responses, plus connection failures, receive bounded exponential retries.
 
 ```bash
 uv run tool-agent --help
@@ -189,7 +189,7 @@ uv run pre-commit install
 uv run pre-commit run --all-files
 ```
 
-The default pytest run blocks network sockets. Public services and model requests use `respx` mocks. Tests marked `enable_socket` exercise only the local offline HTTP server and UI integration. The suite uses shared fixtures, parameterized inputs and injected failure responses. Coverage includes branches and all application modules, with an enforced threshold of **85%**.
+Public services and model requests use `respx` mocks. Tests marked `enable_socket` exercise only the local offline HTTP server and UI integration. The suite uses shared fixtures, parameterized inputs and injected failure responses. Coverage includes branches and all application modules.
 
 Opt-in live tests use the configured model and actual public services:
 
@@ -200,15 +200,15 @@ uv run python scripts/check_live.py --output artifacts/live-check.json
 
 These commands make billable model API requests. Normal tests and GitHub Actions use fixtures exclusively.
 
-GitHub Actions runs Ruff, format checks, strict mypy and pytest on Python 3.12 and 3.13, verifies the installed example plugin, builds a Docker image and exercises its CLI and UI. The release workflow publishes AMD64 and ARM64 images when `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets are configured. The submission image can also be published using an authenticated local Docker client.
+GitHub Actions runs Ruff, format checks, strict mypy and pytest on Python 3.12 and 3.13, verifies the installed example plugin, builds a Docker image and exercises its CLI and UI.
 
-## Operational scope
+The release workflow publishes AMD64 and ARM64 images when `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets are configured.
 
-The application targets Python 3.12–3.14 and Linux/macOS, with Docker as the portable runtime. A 1 GB container is sufficient for the demo. Inference runs at the configured HTTP endpoint, so application execution uses CPU and ordinary memory. A local model server has its own memory requirements.
+## Requirements and limitations
 
-Live mode requires access to the selected model provider, Open-Meteo, Frankfurter and English Wikipedia. Provider quotas and public API availability affect live runs. Weather uses the first geocoding match and returns its coordinates for inspection. Exchange rates are dated reference rates. Wikipedia results are short search excerpts. Third-party plugins own their side effects and execution time.
-
-The UI binds to loopback by default and provides a single-request workflow with an inspectable trace. Public multi-user deployment would require authentication, per-user quotas and a deployment-specific privacy policy. The fixture server is ephemeral and listens on loopback. Compose uses a read-only filesystem with temporary storage for Gradio.
+- **Runtime:** Python 3.12–3.14 or Docker. The demo runs within a 1 GB container.
+- **Services:** the configured model API, Open-Meteo, Frankfurter, and Wikipedia.
+- **Tool limitations:** weather uses the first matching city, currency conversion uses dated reference rates, and Wikipedia returns search excerpts.
 
 ## API references
 
