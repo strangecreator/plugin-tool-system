@@ -15,4 +15,5 @@ build/
 *.egg-info/
 *.sqlite*
 artifacts/
+/docs/
 .DS_Store

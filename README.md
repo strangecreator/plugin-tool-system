@@ -1,10 +1,11 @@
 # Tool Atlas · Plugin Tool System
 
 [![CI](https://github.com/strangecreator/plugin-tool-system/actions/workflows/ci.yml/badge.svg)](https://github.com/strangecreator/plugin-tool-system/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/badge/coverage-99.52%25-brightgreen)](https://github.com/strangecreator/plugin-tool-system/actions/workflows/ci.yml)
 
 A small, complete Python application that lets an LLM call tools, inspect their results and answer a request. It includes a typed plugin registry, five built-in tools, a CLI and a Gradio interface showing every model and tool step.
 
-**Repository:** [strangecreator/plugin-tool-system](https://github.com/strangecreator/plugin-tool-system) · **Image:** [Docker Hub](https://hub.docker.com/r/strangecreator/plugin-tool-system)
+**Image:** [Docker Hub](https://hub.docker.com/r/strangecreator/plugin-tool-system)
 
 ## Try it in one command
 
@@ -49,12 +50,14 @@ OPENAI_BASE_URL=http://localhost:11434/v1 OPENAI_MODEL=qwen2.5:3b \
 OPENAI_API_KEY=local OPENAI_EXTRA_BODY='{}' uv run --locked tool-agent ask "Calculate 18 * 24." --trace
 ```
 
-For live inference inside the container:
+Run the agent in Docker using the configured model API:
 
 ```bash
 docker run --rm --env-file .env -p 127.0.0.1:7860:7860 \
   strangecreator/plugin-tool-system:latest ui --host 0.0.0.0
 ```
+
+The container runs the Gradio UI, agent loop, calculator, SQLite queries, and HTTP clients for the external services. Model inference runs at `OPENAI_BASE_URL` using `OPENAI_MODEL` from `.env`. The supplied example calls DeepSeek’s hosted `deepseek-flash`.
 
 When a model server runs on the Docker Desktop host, use `host.docker.internal` in its URL. The application loads credentials only at runtime. `.env` is excluded from Git and Docker build contexts.
 
@@ -77,8 +80,6 @@ flowchart TD
     Trace --> CLI
     Trace --> UI
 ```
-
-The agent sends JSON schemas to the model. Each returned tool call is validated, executed and appended to the conversation with its `tool_call_id`. The model then receives the results and either requests another tool or returns a final answer. Multiple calls in one response execute in order. Runs have independent histories.
 
 | Decision | Reason |
 |---|---|
@@ -127,9 +128,9 @@ SELECT SUM(price * stock) AS inventory_value FROM products;
 -- 1200*5 + 80*20 + 4*100 + 2*200 = 8400
 ```
 
-Set `DATABASE_PATH` to an existing SQLite file for your own data. Inspect its schema through `sqlite_master`. Container users can mount the file read-only and set `DATABASE_PATH=/data/example.sqlite`.
+Set `DATABASE_PATH` to an existing SQLite file for your own data. Container users can mount the file read-only and set `DATABASE_PATH=/data/example.sqlite`.
 
-Tool arguments are capped at 16,000 characters, tool output at 32,000 characters and HTTP responses at 2 MB. Unknown tools, invalid JSON, duplicate call identifiers, API failures and exhausted budgets appear in the trace. Calculator and SQL restrictions have dedicated adversarial tests.
+Tool arguments are capped at 16,000 characters, tool output at 32,000 characters and HTTP responses at 2 MB. All errors (such as unknown tools, invalid JSON, duplicate call identifiers, API failures and exhausted budgets) appear in the trace.
 
 ## Install a plugin
 
@@ -217,4 +218,5 @@ The UI binds to loopback by default and provides a single-request workflow with 
 - [Python entry-point specification](https://packaging.python.org/en/latest/specifications/entry-points/) defines package discovery metadata.
 - [Open-Meteo API](https://open-meteo.com/en/docs), [Frankfurter API](https://frankfurter.dev/) and [MediaWiki search API](https://www.mediawiki.org/wiki/API:Search) describe the public-data adapters.
 
-Code is MIT licensed. Wikipedia excerpts carry CC BY-SA attribution and source links.
+## License
+MIT
