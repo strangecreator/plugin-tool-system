@@ -38,6 +38,13 @@ def test_cli_invalid_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "http_retries" in result.stderr and "secret-invalid-value" not in result.stderr
 
 
+def test_cli_malformed_json_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENAI_EXTRA_BODY", "secret-invalid-json")
+    result = runner.invoke(app, ["tools"])
+    assert result.exit_code == 2
+    assert "OPENAI_EXTRA_BODY" in result.stderr and "secret-invalid-json" not in result.stderr
+
+
 @pytest.mark.enable_socket
 def test_offline_demo_cli() -> None:
     result = runner.invoke(app, ["demo", "--offline", "--json"])

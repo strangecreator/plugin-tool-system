@@ -37,10 +37,18 @@ class Settings(BaseSettings):
             return value
 
         parsed = urlsplit(value)
+        if parsed.port is not None and parsed.port == 0:
+            raise ValueError("Use a port between 1 and 65535.")
+
         if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise ValueError("Use an HTTP(S) URL with a host and without credentials, query parameters, or a fragment.")
 
         return value.rstrip("/")
+
+    @field_validator("database_path", mode="before")
+    @classmethod
+    def normalize_database_path(cls, value: Any) -> Any:
+        return None if value == "" else value
 
     @field_validator("log_level")
     @classmethod

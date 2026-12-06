@@ -9,7 +9,19 @@ from plugin_tool_system.errors import AppError
 from plugin_tool_system.logging import JSONFormatter, configure_logging
 
 
-@pytest.mark.parametrize("url", ["file:///tmp/data", "https://user:password@example.org", "https://example.org?q=secret", "https://example.org#fragment", "http://"])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "file:///tmp/data",
+        "https://user:password@example.org",
+        "https://example.org?q=secret",
+        "https://example.org#fragment",
+        "http://",
+        "http://localhost:bad",
+        "http://localhost:0",
+        "http://localhost:65536",
+    ],
+)
 def test_invalid_urls(url: str) -> None:
     with pytest.raises(ValidationError):
         Settings(_env_file=None, openai_base_url=url)
@@ -38,6 +50,11 @@ def test_missing_model_and_reserved_options(settings: Settings) -> None:
     settings.openai_extra_body = {"messages": []}
     with pytest.raises(AppError):
         settings.require_model()
+
+
+def test_empty_database_path_uses_demo(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_PATH", "")
+    assert Settings(_env_file=None).database_path is None
 
 
 def test_json_logging(capsys: pytest.CaptureFixture) -> None:

@@ -8,8 +8,9 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_CONCURRENT_INSTALLS=2
 WORKDIR /app
 
-COPY pyproject.toml uv.lock README.md ./
+COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
+COPY README.md ./
 COPY src ./src
 RUN uv sync --locked --no-dev --no-editable
 

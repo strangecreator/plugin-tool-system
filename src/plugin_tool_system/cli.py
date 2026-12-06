@@ -5,6 +5,7 @@ from typing import Annotated
 
 import typer
 from pydantic import ValidationError
+from pydantic_settings import SettingsError
 
 from plugin_tool_system.agent import RunResult
 from plugin_tool_system.tools import build_registry
@@ -14,7 +15,7 @@ from plugin_tool_system.logging import configure_logging
 from plugin_tool_system.offline import SCENARIOS
 from plugin_tool_system.runtime import agent_runtime
 
-app = typer.Typer(no_args_is_help=True, help="Run an extensible tool-calling agent and inspect every step.")
+app = typer.Typer(no_args_is_help=True, pretty_exceptions_show_locals=False, help="Run an extensible tool-calling agent and inspect every step.")
 
 
 def _settings() -> Settings:
@@ -23,6 +24,9 @@ def _settings() -> Settings:
     except ValidationError as exc:
         fields = ", ".join(".".join(map(str, error["loc"])) for error in exc.errors(include_input=False))
         typer.echo(f"Invalid configuration in: {fields}. Check .env.example.", err=True)
+        raise typer.Exit(2) from exc
+    except SettingsError as exc:
+        typer.echo("Invalid JSON in environment configuration. Check OPENAI_EXTRA_BODY in .env.example.", err=True)
         raise typer.Exit(2) from exc
 
     configure_logging(settings.log_level)
