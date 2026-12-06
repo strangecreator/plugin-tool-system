@@ -151,8 +151,6 @@ word_count = "word_count_plugin:create_tools"
 
 The factory returns tools implementing `name`, `description`, `arguments_model` and `execute(arguments, context)`. `FunctionTool` adapts a regular Python function. The registry loads each factory once per runtime, validates arguments and wraps each result as `{"ok": true, "data": ...}` or `{"ok": false, "error": ...}`.
 
-Duplicate names and broken factories fail startup with an actionable error. `ENABLE_PLUGINS=false` enables only built-in tools. Plugins execute as trusted Python code in the application process. Install packages you control. `uv sync` restores the locked environment and removes separately installed example packages, so the plugin commands use `--no-sync` after installation.
-
 ## Configuration and CLI
 
 | Variable | Default | Purpose |
