@@ -1,0 +1,68 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.12", "3.13"]
+    env:
+      GRADIO_ANALYTICS_ENABLED: "False"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.19"
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest
+      - run: uv run tool-agent demo --offline --json > offline-demo.json
+      - name: Verify installed entry-point plugin
+        run: |
+          uv pip install --no-deps ./examples/word-count-plugin
+          uv run --no-sync python scripts/check_plugin.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-evidence-${{ matrix.python }}
+          path: |
+            coverage.xml
+            offline-demo.json
+
+  docker:
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: plugin-tool-system:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Test containerized CLI and UI
+        run: |
+          docker run --rm plugin-tool-system:ci demo --offline --json > container-demo.json
+          docker run -d --name agent -p 127.0.0.1:7860:7860 --read-only --tmpfs /tmp:size=128m plugin-tool-system:ci
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:7860/config > /dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:7860/config > /dev/null
+          docker logs agent
+          docker rm -f agent
